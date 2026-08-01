@@ -1,0 +1,46 @@
+name: API Tests
+
+# Chay khi nao:
+on:
+  push:                      # moi lan day code len
+    branches: [main]
+  pull_request:              # moi lan tao pull request
+    branches: [main]
+  schedule:
+    - cron: "0 1 * * *"      # 01:00 UTC hang ngay = 08:00 gio VN
+  workflow_dispatch:         # cho phep bam nut chay tay tren giao dien GitHub
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Lay code ve
+        uses: actions/checkout@v4
+
+      - name: Cai dat Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Cai thu vien
+        run: pip install -r requirements.txt
+
+      - name: Chay bo test
+        env:
+          # Tren CI, gia tri that lay tu GitHub Secrets
+          # (Settings > Secrets and variables > Actions).
+          # KHONG BAO GIO viet mat khau that truc tiep vao file nay.
+          BASE_URL: ${{ vars.BASE_URL || 'https://dummyjson.com' }}
+          API_USERNAME: ${{ secrets.API_USERNAME || 'emilys' }}
+          API_PASSWORD: ${{ secrets.API_PASSWORD || 'emilyspass' }}
+        run: pytest --html=report.html --self-contained-html
+
+      - name: Luu report
+        if: always()          # luu ca khi test fail — luc do moi can xem report nhat
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-report
+          path: report.html
+          retention-days: 30
